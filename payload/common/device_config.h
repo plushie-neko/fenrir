@@ -2,6 +2,8 @@
 
 #ifdef DEVICE_pacman
 #include "../devices/pacman.h"
+#elif DEVICE_rmx3630
+#include "../devices/rmx3630.h"
 #elif DEVICE_tetris  
 #include "../devices/tetris.h"
 #elif DEVICE_q25

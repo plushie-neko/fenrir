@@ -6,8 +6,12 @@ __attribute__((section(".text.main"))) int main(void) {
     // the initialization of platform-specific hardware components. This is
     // one of the earliest points where we can execute custom code during
     // the boot process.
-    printf("Entered pre-platform_init() stage1 payload!\n");
+    //
+    // Do not print here: UART is not guaranteed to be initialized until
+    // platform_init() has run.  Calling printf() this early can hang the
+    // bootloader before either Android or fastboot can start.
     platform_init();
+    printf("Entered post-platform_init() stage1 payload!\n");
 
     // The caller expects this function to return an integer value.
     return 0;

@@ -901,4 +901,154 @@ DEVICES = [
         },
         cert_bypass=CertBypass.WRAP
     ),
+    Device(
+        'RMX3630',
+        'realme 10 4G',
+        {
+            'sec_get_vfy_policy': PatchStage(
+                'sec_get_vfy_policy',
+                pattern='00 01 00 b4 fd 7b bf a9',
+                replacement='00 00 80 52 c0 03 5f d6',
+                match_mode=MatchMode.ALL,
+                description='Don\'t enforce secure boot policy',
+            ),
+            'fastboot_unlock_verify': PatchStage(
+                'fastboot_unlock_verify',
+                pattern='fd 7b bd a9 fc 0b 00 f9 f4 4f 02 a9 fd 03 00 91 ff 07 40 d1 ff 43 09 d1',
+                replacement='00 00 80 52 c0 03 5f d6 f4 4f 02 a9 fd 03 00 91 ff 07 40 d1 ff 43 09 d1',
+                match_mode=MatchMode.ALL,
+                description='Bypass OPLUS fastboot_unlock_verify serial/RSA check',
+            ),
+            # Stock LK shows a yellow "Orange State" warning and waits
+            # five seconds when the bootloader is unlocked.  Skip only
+            # the state == 2 orange-warning block; the state 1/3 paths
+            # (boot menu and friends) and the normal unlocked boot flow
+            # stay untouched.  The branch at 0xFFFF000050F53F9C is
+            # changed from b.ne to an unconditional b to the function's
+            # common return path.
+            'quiet_orange_state': PatchStage(
+                'quiet_orange_state',
+                pattern='1f 05 00 71 20 04 00 54 1f 0d 00 71 e0 03 00 54 1f 09 00 71 41 03 00 54 c3 b0 ff 97',
+                replacement='1f 05 00 71 20 04 00 54 1f 0d 00 71 e0 03 00 54 1f 09 00 71 1a 00 00 14 c3 b0 ff 97',
+                partition='lk',
+                match_mode=MatchMode.FIRST,
+                description='Skip the unlocked-bootloader warning and 5s delay',
+            ),
+            # The stock entry path clears the screen, prints the small
+            # "[Fastboot    Mode] " banner, and then calls the OPLUS
+            # unlock-verify UI wrapper.  That wrapper clears the screen
+            # again, so the banner vanishes and only the
+            # "fastboot_unlock_verify ok" line remains.  Skip the wrapper
+            # (the verify return value is already forced elsewhere) and
+            # print a banner that is unmistakable.
+            'fastboot_banner': PatchStage(
+                'fastboot_banner',
+                pattern='5b 46 61 73 74 62 6f 6f 74 20 20 20 20 4d 6f 64 65 5d 20 0a 00',
+                replacement='2a 2a 20 46 41 53 54 42 4f 4f 54 20 4d 4f 44 45 20 2a 2a 0a 00',
+                partition='lk',
+                match_mode=MatchMode.FIRST,
+                description='Show a clear fastboot-mode banner',
+            ),
+            'fastboot_banner_keep': PatchStage(
+                'fastboot_banner_keep',
+                pattern='49 3a 01 94',
+                replacement='1f 20 03 d5',
+                partition='lk',
+                match_mode=MatchMode.FIRST,
+                description='Keep the fastboot banner instead of the verify UI',
+            ),
+            # Disabled on purpose: the stock realme 14.0.0.2710 ROM's
+            # libfs_avb/fastbootd treat "green" as locked, so forcing the
+            # boot state to green makes the stock ROM bootloop.  Re-enable
+            # only after patching libfs_avb and fastbootd on the ROM side.
+            #'force_green_state': PatchStage(
+            #    'force_green_state',
+            #    pattern='88 03 00 b0 00 a9 0f b9 c0 03 5f d6',
+            #    replacement='88 03 00 b0 1f a9 0f b9 c0 03 5f d6',
+            #    match_mode=MatchMode.ALL,
+            #    description='Force boot state to always be set to green',
+            #),
+            'bypass_security_control': PatchStage(
+                'bypass_security_control',
+                pattern='e8 0b 40 b9 1f 0d 00 71 21 01 00 54',
+                replacement='e8 0b 40 b9 1f 0d 00 71 1f 20 03 d5',
+                match_mode=MatchMode.ALL,
+                description='Skip security error branch - always execute commands',
+            ),
+            'spoof_sboot_state': PatchStage(
+                'spoof_sboot_state',
+                pattern='fd 7b be a9 f3 0b 00 f9 fd 03 00 91 f3 03 00 aa 20 00 80 52 c9',
+                replacement='48 04 80 52 08 00 00 b9 00 00 80 52 c0 03 5f d6 1f 20 03 d5 c9',
+                match_mode=MatchMode.ALL,
+                description='Force sboot state to always be ATTR_SBOOT_ONLY_ENABLE_ON_SCHIP',
+            ),
+            # Intentionally omitted: on this LK the usual spoof_lock_state
+            # pattern only matches the boot-menu wrapper (boot_menu_select),
+            # not the real lock-state getter.  Patching it there writes 4 as
+            # the menu selection and breaks the Vol- boot menu.  The real
+            # lock state is left stock; fastboot_unlock_verify,
+            # bypass_security_control, and dont_relock_seccfg cover the
+            # unlock/flashing paths we need.
+            'avb_allow_verification_error': PatchStage(
+                'avb_allow_verification_error',
+                pattern='f3 03 05 aa f9 03 04 2a fa 03 03 2a',
+                replacement='f3 03 05 aa f9 03 04 2a 7a 00 00 32',
+                partition='lk',
+                match_mode=MatchMode.ALL,
+                description='Force AVB_SLOT_VERIFY_FLAGS_ALLOW_VERIFICATION_ERROR',
+            ),
+            'dont_relock_seccfg': PatchStage(
+                'dont_relock_seccfg',
+                pattern='fd 7b bd a9 fc 0b 00 f9 f4 4f 02 a9 fd 03 00 91 ff 03 10 d1 f3 03 00 aa e0 03 00 91 02 80 80 52',
+                replacement='c0 03 5f d6 fc 0b 00 f9 f4 4f 02 a9 fd 03 00 91 ff 03 10 d1 f3 03 00 aa e0 03 00 91 02 80 80 52',
+                partition='lk',
+                match_mode=MatchMode.ALL,
+                description='Prevent double_check_lock_state from relocking seccfg on RPMB mismatch',
+            ),
+
+            # boot_mode_check() normally shows the "Select Boot Mode" menu
+            # when Vol- is held, and only enters fastboot if the menu result
+            # happens to be 3.  We want a deterministic Vol- + Power combo,
+            # so short-circuit the menu block: if vol_down_key_check() says
+            # the key is held, write boot mode 0x63 (fastboot) directly.
+            # The unchanged tbz keeps the stock PMIC/normal-boot path when
+            # Vol- is not held.
+            'vol_down_force_fastboot': PatchStage(
+                'vol_down_force_fastboot',
+                pattern='5a 01 00 94 00 01 00 36 28 00 80 52 e0 03 00 91 e8 03 00 b9',
+                replacement='5a 01 00 94 00 01 00 36 68 0c 80 52 74 00 00 14 1f 20 03 d5',
+                partition='lk',
+                match_mode=MatchMode.ALL,
+                description='Force LK fastboot when Vol Down is held at boot',
+            ),
+
+            # Optional payload stages.  This device boots from UFS, so
+            # platform_init() takes the ufs_init() branch and never calls
+            # emmc_init().  Place the stages in the eMMC card-init code
+            # (mmc_init_card_stage1/stage2, mmc_switch, mmc_hs200_tune_cmd)
+            # instead of the zero-filled area near 0xFDBFBC, which is a live
+            # zero-initialized data array and corrupts boot if written.
+            # The first address is the payload base; the second is the BL
+            # call site that gets redirected to it.
+            'stage1': PayloadStage(
+                'stage1',
+                0xFFFF000050F2E3C0,
+                0xFFFF000050F04CC0,  # bl platform_init()
+                description='Pre-platform initialization stage',
+            ),
+            'stage2': PayloadStage(
+                'stage2',
+                0xFFFF000050F2E640,
+                0xFFFF000050F0E3EC,  # bl notify_enter_fastboot()
+                description='Pre-fastboot initialization stage',
+            ),
+            'stage3': PayloadStage(
+                'stage3',
+                0xFFFF000050F2E960,
+                0xFFFF000050F0DE20,  # bl printf("Notify boot linux.")
+                description='Linux initialization stage',
+            ),
+        },
+        cert_bypass=CertBypass.OVERRIDE,
+    ),
 ]
