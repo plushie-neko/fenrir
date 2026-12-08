@@ -1032,19 +1032,19 @@ DEVICES = [
             # call site that gets redirected to it.
             'stage1': PayloadStage(
                 'stage1',
-                0xFFFF000050F2E3C0,
+                0xFFFF000050F2E380,
                 0xFFFF000050F04CC0,  # bl platform_init()
                 description='Pre-platform initialization stage',
             ),
             'stage2': PayloadStage(
                 'stage2',
-                0xFFFF000050F2E640,
+                0xFFFF000050F2E600,
                 0xFFFF000050F0E3EC,  # bl notify_enter_fastboot()
                 description='Pre-fastboot initialization stage',
             ),
             'stage3': PayloadStage(
                 'stage3',
-                0xFFFF000050F2E960,
+                0xFFFF000050F2E940,
                 0xFFFF000050F0DE20,  # bl printf("Notify boot linux.")
                 description='Linux initialization stage',
             ),

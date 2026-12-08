@@ -9,17 +9,19 @@
 // starts shortly afterwards and mmc_set_part_config() calls back into the
 // overwritten functions.  Also avoid the zero-filled area near 0xFDBFBC: it
 // is a live zero-initialized data array used during early boot.
-#define STAGE1_BASE 0xFFFF000050F2E3C0
-#define STAGE2_BASE 0xFFFF000050F2E640
-#define STAGE3_BASE 0xFFFF000050F2E960
+#define STAGE1_BASE 0xFFFF000050F2E380
+#define STAGE2_BASE 0xFFFF000050F2E600
+#define STAGE3_BASE 0xFFFF000050F2E940
 
 #define PLATFORM_INIT_ADDR           0xFFFF000050F02718
 #define NOTIFY_ENTER_FASTBOOT_ADDR   0xFFFF000050F061FC
 #define NOTIFY_BOOT_LINUX_ADDR       0xFFFF000050F0DE04
 
 #define PRINTF_ADDR                  0xFFFF000050F6C04C
-// No separate video_printf was located yet; UART output is fine for the demo.
-#define VIDEO_PRINTF_ADDR            0xFFFF000050F6C04C
+// Video console printf (formats to a stack buffer, then draws each character
+// through the video console).  This is the function the stock fastboot entry
+// uses to paint the on-screen banner.
+#define VIDEO_PRINTF_ADDR            0xFFFF000050F400C8
 
 #define FASTBOOT_OKAY_ADDR           0xFFFF000050F05B14
 #define FASTBOOT_FAIL_ADDR           0xFFFF000050F05ADC
@@ -27,8 +29,11 @@
 #define FASTBOOT_REGISTER_ADDR       0xFFFF000050F05768
 #define FASTBOOT_PUBLISH_ADDR        0xFFFF000050F0582C
 
-// Not used by the default stages (the stage3 set_pte_rwx demo is disabled).
-// TODO: locate the real paddr_to_kvaddr()/kernel_aspace for runtime memory
-// patching once the MMU fault in the payload framework is resolved.
-#define PADDR_TO_KVADDR_ADDR         0x0000000000000000
-#define KERNEL_ASPACE_ADDR           0x0000000000000000
+// Used by the stage3 set_pte_rwx demo (currently disabled).  Both addresses
+// are identical in lk_a and lk_b:
+//  - paddr_to_kvaddr() walks LK's virtual-memory region list.
+//  - kernel_aspace is the statically allocated vmm_aspace_t; the payload's
+//    get_kernel_aspace() casts this address directly to vmm_aspace_t*, and
+//    arch_aspace lives at +0x58, matching the payload's struct layout.
+#define PADDR_TO_KVADDR_ADDR         0xFFFF000050F68E7C
+#define KERNEL_ASPACE_ADDR           0xFFFF000051041660
