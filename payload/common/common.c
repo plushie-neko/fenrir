@@ -20,3 +20,15 @@ void udelay(uint32_t us) {
         asm volatile("mrs %0, cntpct_el0" : "=r" (now));
     } while ((now - start) < (TIMER_FREQ_MHZ * us));
 }
+
+#ifdef GET_ENV_ADDR
+char *get_env(const char *name) {
+    return ((char *(*)(const char *))GET_ENV_ADDR)(name);
+}
+#endif
+
+#ifdef SET_ENV_ADDR
+int set_env(const char *name, const char *value) {
+    return ((int (*)(const char *, const char *))SET_ENV_ADDR)(name, value);
+}
+#endif

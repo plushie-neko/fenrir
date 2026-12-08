@@ -6,7 +6,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 from liblk.image import LkImage
 from liblk.structures.partition import LkPartition
 from patch_utils import MatchMode, PatternMatcher
-from utils import encode_bl, pad_payload
+from utils import encode_b, encode_bl, pad_payload
 
 
 @dataclass
@@ -19,12 +19,13 @@ class InjectionContext:
 
 
 class Stage(ABC):
-    def __init__(self, name: str, base_addr: int, pivot_addr: int, enabled: bool = True, description: str = "", **kwargs: Any) -> None:
+    def __init__(self, name: str, base_addr: int, pivot_addr: int, enabled: bool = True, description: str = "", branch: bool = False, **kwargs: Any) -> None:
         self.name: str = name
         self.base_addr: int = base_addr
         self.pivot_addr: int = pivot_addr
         self.enabled: bool = enabled
         self.description: str = description
+        self.branch: bool = branch
         self.stage_opts: Dict[str, Any] = kwargs
 
     @abstractmethod
@@ -55,7 +56,10 @@ class Stage(ABC):
         pivot_off: int = self.pivot_addr - ctx.base
         if pivot_off < 0 or pivot_off + 4 > len(data):
             raise ValueError("Pivot address 0x%X is outside 'lk' partition bounds" % self.pivot_addr)
-        data[pivot_off:pivot_off + 4] = encode_bl(self.pivot_addr, self.base_addr)
+        if self.branch:
+            data[pivot_off:pivot_off + 4] = encode_b(self.pivot_addr, self.base_addr)
+        else:
+            data[pivot_off:pivot_off + 4] = encode_bl(self.pivot_addr, self.base_addr)
 
         ctx.lk.data = bytes(data)
 
@@ -207,7 +211,8 @@ class StageFactory:
             base_addr: int = config["base"]
             pivot_addr: int = config["pivot"]
             payload_file: str = config.get("payload_file", "payload.bin")
-            return PayloadStage(name, base_addr, pivot_addr, payload_file, description=description, enabled=enabled)
+            branch: bool = config.get("branch", False)
+            return PayloadStage(name, base_addr, pivot_addr, payload_file, description=description, enabled=enabled, branch=branch)
         elif stage_type == "custom":
             base_addr = config["base"]
             pivot_addr = config["pivot"]

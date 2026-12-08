@@ -13,6 +13,10 @@
 #define BOOT_STATE_ORANGE  (2)
 #define BOOT_STATE_RED     (3)
 
+// Values returned by seccfg_get_lock_state().
+#define LKS_UNLOCK         (3)
+#define LKS_LOCK           (4)
+
 #define TIMER_FREQ_MHZ 13
 
 #define WRITE32NC(addr, val) do { \
@@ -47,3 +51,7 @@ void platform_init(void);
 void notify_enter_fastboot(void);
 void notify_boot_linux(void);
 void udelay(uint32_t us);
+
+// LK's persistent environment (backed by the 'para' partition).
+char *get_env(const char *name);
+int set_env(const char *name, const char *value);

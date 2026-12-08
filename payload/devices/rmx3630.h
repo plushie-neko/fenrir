@@ -5,17 +5,34 @@
 // The stages are injected into the eMMC card-initialization path in
 // mmc_core.c (mmc_init_card_stage1/stage2, mmc_switch, mmc_hs200_tune_cmd).
 // platform_init() selects UFS on this device and skips emmc_init(), so this
-// code is never executed.  Keep the stages below 0x2EBD0: the eMMC RPMB code
-// starts shortly afterwards and mmc_set_part_config() calls back into the
-// overwritten functions.  Also avoid the zero-filled area near 0xFDBFBC: it
-// is a live zero-initialized data array used during early boot.
-#define STAGE1_BASE 0xFFFF000050F2E3C0
-#define STAGE2_BASE 0xFFFF000050F2E640
-#define STAGE3_BASE 0xFFFF000050F2E960
+// code is never executed.  The whole dead window spans 0x2E364-0x2EC28 and
+// has no callers outside the eMMC driver; the eMMC RPMB code starts after
+// 0x2EC28, so keep the payloads below that boundary.  Also avoid the
+// zero-filled area near 0xFDBFBC: it is a live zero-initialized data array
+// used during early boot.
+#define STAGE1_BASE 0xFFFF000050F2E364
+#define STAGE2_BASE 0xFFFF000050F2E400
+#define STAGE3_BASE 0xFFFF000050F2EB00
 
 #define PLATFORM_INIT_ADDR           0xFFFF000050F02718
 #define NOTIFY_ENTER_FASTBOOT_ADDR   0xFFFF000050F061FC
 #define NOTIFY_BOOT_LINUX_ADDR       0xFFFF000050F0DE04
+
+// LK's persistent environment lives on the 'para' partition.  env_init()
+// is called from platform_init(), so both are usable by the time the
+// fastboot stage runs.
+#define GET_ENV_ADDR                 0xFFFF000050F37CAC
+#define SET_ENV_ADDR                 0xFFFF000050F37D68
+
+// Real lock-state getter, called through the b.w thunk at
+// 0xFFFF000050F326AC.  Stage3 is injected as a b (not a bl) at the
+// getter entry so the original caller's x30 is preserved; when no
+// spoof is active it continues at LOCK_STATE_CONT_ADDR.
+#define LOCK_STATE_GETTER_ADDR       0xFFFF000050F82AE0
+#define LOCK_STATE_CONT_ADDR         0xFFFF000050F82AE4
+
+// Persistent environment key used by 'oem bldr_spoof'.
+#define BLDR_SPOOF_ENV               "fenrir_bldr_spoof"
 
 #define PRINTF_ADDR                  0xFFFF000050F6C04C
 // No separate video_printf was located yet; UART output is fine for the demo.

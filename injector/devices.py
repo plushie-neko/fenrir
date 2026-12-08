@@ -1032,21 +1032,27 @@ DEVICES = [
             # call site that gets redirected to it.
             'stage1': PayloadStage(
                 'stage1',
-                0xFFFF000050F2E3C0,
+                0xFFFF000050F2E364,
                 0xFFFF000050F04CC0,  # bl platform_init()
                 description='Pre-platform initialization stage',
             ),
             'stage2': PayloadStage(
                 'stage2',
-                0xFFFF000050F2E640,
+                0xFFFF000050F2E400,
                 0xFFFF000050F0E3EC,  # bl notify_enter_fastboot()
                 description='Pre-fastboot initialization stage',
             ),
+            # Stage3 is not a boot-path payload: it lives at the
+            # seccfg_get_lock_state() entry and applies the persistent
+            # bldr_spoof toggle.  It must be reached with a b (not a
+            # bl) so the original caller's x30 stays intact; when the
+            # spoof is off it continues with the stock function body.
             'stage3': PayloadStage(
                 'stage3',
-                0xFFFF000050F2E960,
-                0xFFFF000050F0DE20,  # bl printf("Notify boot linux.")
-                description='Linux initialization stage',
+                0xFFFF000050F2EB00,
+                0xFFFF000050F82AE0,  # seccfg_get_lock_state()
+                branch=True,
+                description='Bootloader lock-state spoof hook',
             ),
         },
         cert_bypass=CertBypass.OVERRIDE,
