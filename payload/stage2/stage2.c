@@ -63,10 +63,10 @@ void cmd_r0rt1z2(const char *arg, void *data, unsigned int sz) {
     fastboot_okay("");
 }
 
-// LK does not keep the pstore reservation mapped, but its KEDUMP code reads
-// the previous boot's ramoops image from the `expdb` partition (offset
-// 0x3000, 0xE0000 bytes).  Use the same partition layer and stream it back in
-// page-sized pieces through a heap bounce buffer.
+// LK does not keep the pstore reservation mapped, but the preloader's KEDUMP
+// code reads the previous boot's ramoops image from the `expdb` partition
+// (offset 0x3000, 0xE0000 bytes).  Use the same partition layer and stream it
+// back in page-sized pieces through a heap bounce buffer.
 static uint32_t read_expdb_pstore(void *handle, void *buf, uint32_t size) {
     int (*read_fn)(void *, void *, uint64_t, size_t) =
         (int (*)(void *, void *, uint64_t, size_t))PARTITION_READ_ADDR;
@@ -107,7 +107,8 @@ void cmd_upload(const char *arg, void *data, unsigned int sz) {
 
         // KEDUMP stores a CRC32 of the pstore blob at 0xE3000.  Include it in
         // the container so the host can verify a complete, uncorrupted dump.
-        if (!read_fn(pstore_handle, crc, EXPDB_PSTORE_CRC_OFFSET, sizeof(crc)))
+        // The partition read returns 0 (or a non-negative count) on success.
+        if (read_fn(pstore_handle, crc, EXPDB_PSTORE_CRC_OFFSET, sizeof(crc)) >= 0)
             pstore_crc = crc[0];
     }
 
