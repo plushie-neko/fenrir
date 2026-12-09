@@ -80,5 +80,6 @@ typedef struct vmm_aspace {
 #define MMU_ARM64_GLOBAL_ASID (~0U)
 
 vmm_aspace_t *get_kernel_aspace(void);
+void *paddr_to_kvaddr(paddr_t paddr);
 void set_pte_rwx(vaddr_t vaddr);
 pte_t *get_pte(arch_aspace_t *aspace, vaddr_t vaddr);

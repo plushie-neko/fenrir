@@ -1044,7 +1044,7 @@ DEVICES = [
             ),
             'stage3': PayloadStage(
                 'stage3',
-                0xFFFF000050F2E940,
+                0xFFFF000050F2EB00,
                 0xFFFF000050F0DE20,  # bl printf("Notify boot linux.")
                 description='Linux initialization stage',
             ),
