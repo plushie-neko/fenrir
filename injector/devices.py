@@ -1034,11 +1034,12 @@ DEVICES = [
                 'stage1',
                 0xFFFF000050F2E364,
                 0xFFFF000050F04CC0,  # bl platform_init()
-                description='Pre-platform initialization stage',
+                enabled=False,
+                description='Pre-platform initialization stage (disabled: log dump needs the space)',
             ),
             'stage2': PayloadStage(
                 'stage2',
-                0xFFFF000050F2E400,
+                0xFFFF000050F2E368,
                 0xFFFF000050F0E3EC,  # bl notify_enter_fastboot()
                 description='Pre-fastboot initialization stage',
             ),

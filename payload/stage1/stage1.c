@@ -9,9 +9,10 @@ __attribute__((section(".text.main"))) int main(void) {
     //
     // Do not print here: UART is not guaranteed to be initialized until
     // platform_init() has run.  Calling printf() this early can hang the
-    // bootloader before either Android or fastboot can start.
+    // bootloader before either Android or fastboot can start.  (Printing was
+    // dropped on lock-spoof to make room for the log-dump handler; stage2
+    // still runs before fastboot.)
     platform_init();
-    printf("Entered post-platform_init() stage1 payload!\n");
 
     // The caller expects this function to return an integer value.
     return 0;
